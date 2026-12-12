@@ -24,7 +24,7 @@
                     </Border>
                     <TextBlock Text="CAMO STUDIO" FontSize="19" FontWeight="Bold" Margin="0,15,0,2"/>
                     <TextBlock Text="MODERN WARFARE 4" FontSize="10" FontWeight="Bold"
-                               Foreground="{StaticResource AccentBrush}" CharacterSpacing="140"/>
+                               Foreground="{StaticResource AccentBrush}"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Top" Margin="14,0,14,0">
@@ -69,7 +69,7 @@
                     <Button Content="＋  Import images" Background="{StaticResource AccentBrush}"
                             Foreground="#111820" BorderBrush="{StaticResource AccentBrush}"
                             Click="ImportButton_Click" Margin="0,0,9,0"/>
-                    <Button Content="Export library" Click="ExportLibraryButton_Click"/>
+                    <Button Content="Export catalog" Click="ExportLibraryButton_Click"/>
                 </StackPanel>
             </Grid>
 
@@ -127,7 +127,7 @@
                                     Background="#39252A" BorderBrush="#60333C"
                                     Click="DeleteButton_Click" IsEnabled="False" Margin="0,0,0,18"/>
 
-                            <Divider Height="1" Background="#2A3947" Margin="0,0,0,14"/>
+                            <Border Height="1" Background="#2A3947" Margin="0,0,0,14"/>
                             <TextBlock Text="COLLECTIONS" FontSize="10" FontWeight="Bold"
                                        Foreground="{StaticResource AccentBrush}"/>
                             <ComboBox x:Name="CollectionPicker" Height="36" Margin="0,8,0,8"
