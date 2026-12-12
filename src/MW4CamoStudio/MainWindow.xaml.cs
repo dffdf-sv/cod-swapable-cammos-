@@ -1,5 +1,4 @@
 using Microsoft.Win32;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
@@ -27,9 +26,10 @@ public partial class MainWindow : Window
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _data = _libraryService.Load();
-        _data.Camos = _data.Camos.Where(c => File.Exists(c.ImagePath)).ToList();
-        _data.Collections ??= [];
         _data.Camos ??= [];
+        _data.Collections ??= [];
+        _data.Camos = _data.Camos.Where(c => !string.IsNullOrWhiteSpace(c.ImagePath) && File.Exists(c.ImagePath)).ToList();
+
         CollectionPicker.ItemsSource = _data.Collections;
         if (_data.Collections.Count > 0)
             CollectionPicker.SelectedIndex = 0;
@@ -62,7 +62,7 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrWhiteSpace(query))
             items = items.Where(c => c.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || c.Notes.Contains(query, StringComparison.OrdinalIgnoreCase));
+                || (c.Notes ?? "").Contains(query, StringComparison.OrdinalIgnoreCase));
 
         var visible = items.OrderByDescending(c => c.AddedUtc).ToList();
         CountText.Text = $"{visible.Count} IMAGE{(visible.Count == 1 ? "" : "S")}";
@@ -190,7 +190,7 @@ public partial class MainWindow : Window
         SelectedName.Text = item.Name;
         SelectedFile.Text = $"{Path.GetFileName(item.ImagePath)}  •  Added {item.AddedUtc.ToLocalTime():d}";
         _loadingNotes = true;
-        NotesBox.Text = item.Notes;
+        NotesBox.Text = item.Notes ?? "";
         _loadingNotes = false;
         NotesBox.IsEnabled = true;
         FavoriteButton.IsEnabled = true;
@@ -210,13 +210,14 @@ public partial class MainWindow : Window
 
         if (dialog.ShowDialog() != true) return;
 
-        var imported = 0;
+        var importedItems = new List<CamoItem>();
         foreach (var path in dialog.FileNames)
         {
             try
             {
-                _data.Camos.Add(_libraryService.ImportImage(path));
-                imported++;
+                var item = _libraryService.ImportImage(path);
+                _data.Camos.Add(item);
+                importedItems.Add(item);
             }
             catch (Exception ex)
             {
@@ -227,18 +228,24 @@ public partial class MainWindow : Window
 
         Save();
         _filter = "all";
+        SetActiveNavigation(AllButton);
+        PageTitle.Text = "Camo library";
+        PageSubtitle.Text = "Keep your custom camo artwork organised and ready to preview.";
         RefreshGallery();
-        if (imported > 0)
-            UpdateSelection(_data.Camos.Last());
+        if (importedItems.Count > 0)
+            UpdateSelection(importedItems[^1]);
     }
 
     private void ExportImageButton_Click(object sender, RoutedEventArgs e)
     {
         if (_selected is null || !File.Exists(_selected.ImagePath)) return;
+        var extension = Path.GetExtension(_selected.ImagePath);
         var dialog = new SaveFileDialog
         {
+            Title = "Export original image",
             FileName = Path.GetFileName(_selected.ImagePath),
-            Filter = "PNG image|*.png|JPEG image|*.jpg|Bitmap image|*.bmp|All files|*.*"
+            DefaultExt = extension,
+            Filter = $"Original image (*{extension})|*{extension}"
         };
         if (dialog.ShowDialog() != true) return;
         try { File.Copy(_selected.ImagePath, dialog.FileName, true); }
@@ -253,8 +260,8 @@ public partial class MainWindow : Window
     {
         var dialog = new SaveFileDialog
         {
-            FileName = "mw4-camo-library.json",
-            Filter = "JSON library file|*.json"
+            FileName = "mw4-camo-catalog.json",
+            Filter = "JSON catalog|*.json"
         };
         if (dialog.ShowDialog() != true) return;
 
@@ -264,6 +271,7 @@ public partial class MainWindow : Window
             {
                 application = "MW4 Camo Studio",
                 exportDateUtc = DateTime.UtcNow,
+                note = "Catalog metadata only. Image files are not included.",
                 camos = _data.Camos.Select(c => new
                 {
                     c.Name, c.Notes, c.IsFavorite, c.AddedUtc,
@@ -281,7 +289,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show("The library could not be exported.\n\n" + ex.Message,
+            MessageBox.Show("The catalog could not be exported.\n\n" + ex.Message,
                 "Export failed", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
