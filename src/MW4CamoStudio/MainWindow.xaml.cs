@@ -45,7 +45,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show("The local library could not be saved.\n\n" + ex.Message,
-                "MW4 Camo Studio", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Warzone Camo Studio", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -180,6 +180,7 @@ public partial class MainWindow : Window
             _loadingNotes = false;
             NotesBox.IsEnabled = false;
             FavoriteButton.IsEnabled = false;
+            WeaponPreviewButton.IsEnabled = false;
             ExportImageButton.IsEnabled = false;
             DeleteButton.IsEnabled = false;
             FavoriteButton.Content = "☆  Add to favourites";
@@ -194,6 +195,7 @@ public partial class MainWindow : Window
         _loadingNotes = false;
         NotesBox.IsEnabled = true;
         FavoriteButton.IsEnabled = true;
+        WeaponPreviewButton.IsEnabled = true;
         ExportImageButton.IsEnabled = true;
         DeleteButton.IsEnabled = true;
         FavoriteButton.Content = item.IsFavorite ? "★  Remove from favourites" : "☆  Add to favourites";
@@ -230,10 +232,22 @@ public partial class MainWindow : Window
         _filter = "all";
         SetActiveNavigation(AllButton);
         PageTitle.Text = "Camo library";
-        PageSubtitle.Text = "Keep your custom camo artwork organised and ready to preview.";
+        PageSubtitle.Text = "Organise your artwork and preview it on a 3D weapon.";
         RefreshGallery();
         if (importedItems.Count > 0)
             UpdateSelection(importedItems[^1]);
+    }
+
+    private void WeaponPreviewButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is null || !File.Exists(_selected.ImagePath))
+            return;
+
+        var window = new WeaponPreview3DWindow(_selected.ImagePath, _selected.Name)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
     }
 
     private void ExportImageButton_Click(object sender, RoutedEventArgs e)
@@ -260,7 +274,7 @@ public partial class MainWindow : Window
     {
         var dialog = new SaveFileDialog
         {
-            FileName = "mw4-camo-catalog.json",
+            FileName = "warzone-camo-catalog.json",
             Filter = "JSON catalog|*.json"
         };
         if (dialog.ShowDialog() != true) return;
@@ -269,7 +283,7 @@ public partial class MainWindow : Window
         {
             var export = new
             {
-                application = "MW4 Camo Studio",
+                application = "Warzone Camo Studio",
                 exportDateUtc = DateTime.UtcNow,
                 note = "Catalog metadata only. Image files are not included.",
                 camos = _data.Camos.Select(c => new
@@ -338,7 +352,7 @@ public partial class MainWindow : Window
         _filter = "all";
         SetActiveNavigation(AllButton);
         PageTitle.Text = "Camo library";
-        PageSubtitle.Text = "Keep your custom camo artwork organised and ready to preview.";
+        PageSubtitle.Text = "Organise your artwork and preview it on a 3D weapon.";
         RefreshGallery();
     }
 
